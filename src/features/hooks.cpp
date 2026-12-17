@@ -130,7 +130,10 @@ static bool pin_rva(const resolver::ModRange& r, uintptr_t base, const char* nam
     const uintptr_t tableEa = *rva ? base + *rva : 0;
     if (tableEa && tableEa >= r.text_beg && tableEa + 64 <= r.text_end && sig::match_at(tableEa, pat))
         return true;
-    const uintptr_t ea = sig::locate(r, name, pat, preferAbs);
+    // 多命中（ICF 折叠出的同码副本）时优先靠原表值，其次才用调用方给的参考点。
+    // 4.51.0 的 memberApply 两处命中相隔 ~0x4C0 万字节，靠 memberType 比距离永远选错。
+    const uintptr_t prefer = tableEa ? tableEa : preferAbs;
+    const uintptr_t ea = sig::locate(r, name, pat, prefer);
     if (!ea) {
         uu_log("%s: signature not found, skip", name);
         return false;
