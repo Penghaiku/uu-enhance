@@ -129,8 +129,9 @@ uintptr_t locate(const resolver::ModRange& r, const char* name, const char* patt
         long long score = 0;
         if (preferNear) {
             const long long d = (long long)h - (long long)preferNear;
-            // 距离放低位，给 .pdata 入口让步留出 2 分余量；同时让第一个命中不会因为
-            // 初值 bestScore=0 而锁死（否则 preferNear 有效但所有 hit 同分时永远取首个）。
+            // 距离分是真实字节数的负值（动辄 -3000 ~ -5000000），恒小于 bestScore 初值 -1，
+            // 所以必须配合下面的 `best == 0 ||` 短路，否则所有候选都选不出来、返回 0x0。
+            // *2 只负责把距离与 .pdata 的 +1 分成两个数量级，其本身修不好恒负问题。
             score = -(d < 0 ? -d : d) * 2;
         }
         if (is_func_start(r, h)) score += 1;
